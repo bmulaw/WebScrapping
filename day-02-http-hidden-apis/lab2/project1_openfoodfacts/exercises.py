@@ -359,7 +359,17 @@ def title_from_html(html):
     Compare with the API: same information, but here it depends on the page design (it can change any day).
     """
     # ----- Exercise 11: title_from_html -----
-    raise NotImplementedError("Exercise 11 (title_from_html): not done yet")
+    res = { "name": None, "brand": None, "quantity": None }
+    if "</h1>" not in html:
+        return res
+    
+    h1 = BeautifulSoup(html, "lxml").select_one("h1")
+    split = h1.get_text().split("–")
+
+    res["name"] = split[0].replace("\xa0", " ").strip()
+    res["brand"] = split[1].replace("\xa0", " ").strip()
+    res["quantity"] = split[2].replace("\xa0", " ").strip()
+    return res
 
 
 # ==============================================================================
