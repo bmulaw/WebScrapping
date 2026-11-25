@@ -255,7 +255,14 @@ def build_edit_request(barcode, changes, user_id, password):
         request.headers["Content-Type"] -> "application/x-www-form-urlencoded"
     """
     # ----- Exercise 8: build_edit_request -----
-    raise NotImplementedError("Exercise 8 (build_edit_request): not done yet")
+    params = {"code": barcode, "user_id": user_id, "password": password, **changes}
+    url = STAGING + "/cgi/product_jqm2.pl"
+    req = requests.Request('POST', 
+                           url=url, 
+                           data=params, 
+                           headers={"Content-Type": "application/x-www-form-urlencoded"}, 
+                           auth=STAGING_AUTH)
+    return req.prepare()
 
 
 # ==============================================================================
