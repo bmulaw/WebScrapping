@@ -298,7 +298,27 @@ def product_row(product):
     Any missing value -> None (use .get() everywhere, and to_float for the numbers). Never a KeyError.
     """
     # ----- Exercise 9: product_row -----
-    raise NotImplementedError("Exercise 9 (product_row): not done yet")
+    brands = product.get("brands") or None
+    nutriments = product.get("nutriments") or {}
+    
+    grade = product.get("nutriscore_grade")
+    if type(grade) == str and grade.lower() not in ("", "unknown", "not-applicable"):
+        nutriscore = grade.upper()
+    else:
+        nutriscore = None
+
+    return {
+        "code": product.get("code") or None,
+        "name": product.get("product_name") or None,
+        "image_url": product.get("image_front_url"),
+        "brand": brands.split(",")[0].strip() if brands else None,
+        "nutriscore": nutriscore,
+        "kcal_100g": to_float(nutriments.get("energy-kcal_100g")),
+        "sugars_100g": to_float(nutriments.get("sugars_100g")),
+        "fat_100g": to_float(nutriments.get("fat_100g")),
+        "salt_100g": to_float(nutriments.get("salt_100g")),
+        "proteins_100g": to_float(nutriments.get("proteins_100g")),
+    }
 
 
 def jsonld_types(html):
