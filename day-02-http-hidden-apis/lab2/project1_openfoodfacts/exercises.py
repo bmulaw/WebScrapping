@@ -88,10 +88,12 @@ def get_product(session, barcode, fields=PRODUCT_FIELDS):
     # ----- Exercise 2: get_product -----
     url = API + f"/product/{barcode}"
     try:
-        response = session.get(url, params={"fields": ",".join(fields), "barcode": barcode}, timeout=TIMEOUT)
+        response = session.get(url, params={"fields": ",".join(fields)}, timeout=TIMEOUT)
     except:
         return None
     
+    if response.status_code == 404:
+        return None
     if not response.ok or response.status_code != 200:
         response.raise_for_status()
         return None
@@ -103,8 +105,6 @@ def get_product(session, barcode, fields=PRODUCT_FIELDS):
     res = { }
     for field in fields: res[field] = data['product'].get(field)
     return res
-
-    # 404 -> None ; then response.raise_for_status() ; then look at data["status"]
 
 
 def search_page(session, category, country, page=1, page_size=20, fields=SEARCH_FIELDS):
@@ -387,4 +387,19 @@ def sugar_by_grade(rows):
     pandas: DataFrame(rows), dropna(subset=[...]), groupby("nutriscore").agg(products=(...), mean_sugars=(...))
     """
     # ----- Exercise 12: sugar_by_grade -----
-    raise NotImplementedError("Exercise 12 (sugar_by_grade): not done yet")
+    if not rows:
+        return pd.DataFrame(
+            columns=["products", "mean_sugars"],
+            index=pd.Index([], name="nutriscore"),
+        )
+
+    df = pd.DataFrame(rows).dropna(subset=["nutriscore"])
+
+    return (
+        df.groupby("nutriscore", sort=True)
+        .agg(
+            products=("nutriscore", "count"),
+            mean_sugars=("sugars_100g", "mean"),
+        )
+        .round({"mean_sugars": 1})
+    )
