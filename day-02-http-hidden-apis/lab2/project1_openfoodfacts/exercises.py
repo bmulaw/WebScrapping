@@ -331,8 +331,19 @@ def jsonld_types(html):
     A block that is not valid JSON is skipped.
     """
     # ----- Exercise 10: jsonld_types -----
-    # BeautifulSoup(html, "lxml").select('script[type="application/ld+json"]'), then json.loads(tag.string)
-    raise NotImplementedError("Exercise 10 (jsonld_types): not done yet")
+    tags = BeautifulSoup(html, "lxml").select('script[type="application/ld+json"]')
+    res = []
+    
+    for tag in tags:
+        raw = tag.string
+        if not raw: continue
+
+        try: 
+            data = json.loads(raw)
+            res.append(data.get("@type"))
+        except: continue
+        
+    return res
 
 
 def title_from_html(html):
