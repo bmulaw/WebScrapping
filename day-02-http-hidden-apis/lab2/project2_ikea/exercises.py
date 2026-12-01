@@ -50,7 +50,7 @@ def api_url(endpoint, market="fr", language="fr"):
         api_url("search-box", "us", "en")          -> "https://sik.search.blue.cdtapps.com/us/en/search-box"
     """
     # ----- Exercise 1: api_url -----
-    raise NotImplementedError("Exercise 1 (api_url): not done yet")
+    return f"{API_HOST}/{market}/{language}/{endpoint}"
 
 
 def search_params(query, size=24, sort=None, filters=None):
@@ -62,8 +62,13 @@ def search_params(query, size=24, sort=None, filters=None):
     "sort" only when a sort is given; the filters are added as they are.
     """
     # ----- Exercise 2: search_params -----
-    raise NotImplementedError("Exercise 2 (search_params): not done yet")
-
+    res = {"q": query, "size": size, "types": "PRODUCT"}
+    if sort:
+        res["sort"] = sort
+    if filters:
+        for k in filters.keys():
+            res[k] = filters[k]
+    return res
 
 def api_error(response):
     """The error message of the API, or None when the answer is not an error (status < 400).
