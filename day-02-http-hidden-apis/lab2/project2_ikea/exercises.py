@@ -78,7 +78,15 @@ def api_error(response):
     If the error body is not JSON: "<status> <the first 100 characters of the text>".
     """
     # ----- Exercise 3: api_error -----
-    raise NotImplementedError("Exercise 3 (api_error): not done yet")
+    if not response:
+        return None
+    try:
+        data = response.json()
+    except:
+        return f"{response.status_code} {response.text[:100]}"
+    if "ok" in data:
+        return None
+    return f"{data["status"]} {data["title"]}: {data["detail"]}"
 
 
 def search(session, query, market="fr", language="fr", size=24, sort=None, filters=None):
