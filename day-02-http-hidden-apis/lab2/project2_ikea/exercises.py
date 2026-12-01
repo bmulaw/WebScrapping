@@ -95,7 +95,17 @@ def search(session, query, market="fr", language="fr", size=24, sort=None, filte
     GET api_url("search-result-page", market, language) with search_params(...) and a timeout.
     """
     # ----- Exercise 4: search -----
-    raise NotImplementedError("Exercise 4 (search): not done yet")
+    p = search_params(query, size, sort, filters)
+    url = api_url("search-result-page", market, language)
+    try:
+        response = session.get(url, params=p, timeout=TIMEOUT)
+    except:
+        return None
+    error = api_error(response)
+    if not error:
+        return response.json()
+    else:
+        return error
 
 
 def search_everything(session, query, market="fr", language="fr", max_items=1000, sort=None, filters=None,
