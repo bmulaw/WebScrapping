@@ -138,6 +138,7 @@ def search_page(session, category, country, page=1, page_size=20, fields=SEARCH_
 
     data = response.json()
     res = { "products" : [data['products'][i] for i in range(page_size)]}
+    res['count'] = data['count']
     return res
 
 
@@ -152,7 +153,7 @@ def number_of_pages(count, page_size):
         number_of_pages(0, 20)    -> 0
     """
     # ----- Exercise 4: number_of_pages -----
-    return math.ceil(count / page_size) if page_size != 0 else 0
+    return math.ceil(count / page_size) if count > 0 else 0
 
 
 def search_all(session, category, country, max_pages=5, page_size=20, delay=DELAY_SECONDS):
@@ -167,17 +168,56 @@ def search_all(session, category, country, max_pages=5, page_size=20, delay=DELA
     """
     # ----- Exercise 5: search_all -----
     res = []
-    for page in range(1, max_pages+1):
+    howmanypagesleft = None
+    for page in range(max_pages):
         time.sleep(delay)
-        data = search_page(session, category, country, page, page_size)
-        if not data:
-            return res
-        if len(data['products']) == 0 or number_of_pages(len(data['products']), page_size) == 0:
-            return res
-        for product in data['products']:
-            res.append(product)
+                                    # add +1 to page to start at page 1
+        data = search_page(session, category, country, page+1, page_size)
+        if not data: return res
+        
+        if not howmanypagesleft:
+            howmanypagesleft = number_of_pages(data.get("count", 0), page_size)
+        
+        res.extend(data['products'])
+
+        howmanypagesleft -= 1
+        if howmanypagesleft == 0: return res
     return res
 
+    # res = []
+    # howmanyleft = None
+    # for page in range(1, max_pages+1):
+    #     time.sleep(delay)
+    #     data = search_page(session, category, country, page, page_size)
+    #     if not data:
+    #         return res
+    #     if howmanyleft == None:
+    #         howmanyleft = number_of_pages(data.get("count", 0), page_size)
+
+    #     res.extend(data['products'])
+    #     if howmanyleft <= 0:
+    #         return res
+    #     else:
+    #         howmanyleft -= page_size
+    # return res
+
+    # products = []
+    # total_pages = None
+    # page = 1
+    # while page <= max_pages:
+    #     if page > 1:
+    #         time.sleep(delay)
+    #     data = search_page(session, category, country, page=page, page_size=page_size)
+    #     if total_pages is None:
+    #         total_pages = number_of_pages(data.get("count", 0), page_size)
+    #     items = data["products"] or []
+    #     if not items:
+    #         break
+    #     products.extend(items)
+    #     if page >= total_pages:
+    #         break
+    #     page +=1
+    # return products
 
 def download_image(session, url, path, chunk_size=64 * 1024):
     """Download a (possibly big) file without keeping it all in memory -> the number of bytes written.
