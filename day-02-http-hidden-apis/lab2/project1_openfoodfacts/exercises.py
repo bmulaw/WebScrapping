@@ -88,10 +88,12 @@ def get_product(session, barcode, fields=PRODUCT_FIELDS):
     # ----- Exercise 2: get_product -----
     url = API + f"/product/{barcode}"
     try:
-        response = session.get(url, params={"fields": ",".join(fields), "barcode": barcode}, timeout=TIMEOUT)
+        response = session.get(url, params={"fields": ",".join(fields)}, timeout=TIMEOUT)
     except:
         return None
     
+    if response.status_code == 404:
+        return None
     if not response.ok or response.status_code != 200:
         response.raise_for_status()
         return None
@@ -103,8 +105,6 @@ def get_product(session, barcode, fields=PRODUCT_FIELDS):
     res = { }
     for field in fields: res[field] = data['product'].get(field)
     return res
-
-    # 404 -> None ; then response.raise_for_status() ; then look at data["status"]
 
 
 def search_page(session, category, country, page=1, page_size=20, fields=SEARCH_FIELDS):
@@ -138,6 +138,7 @@ def search_page(session, category, country, page=1, page_size=20, fields=SEARCH_
 
     data = response.json()
     res = { "products" : [data['products'][i] for i in range(page_size)]}
+    res['count'] = data['count']
     return res
 
 
@@ -152,7 +153,7 @@ def number_of_pages(count, page_size):
         number_of_pages(0, 20)    -> 0
     """
     # ----- Exercise 4: number_of_pages -----
-    return math.ceil(count / page_size) if page_size != 0 else 0
+    return math.ceil(count / page_size) if count > 0 else 0
 
 
 def search_all(session, category, country, max_pages=5, page_size=20, delay=DELAY_SECONDS):
@@ -167,17 +168,56 @@ def search_all(session, category, country, max_pages=5, page_size=20, delay=DELA
     """
     # ----- Exercise 5: search_all -----
     res = []
-    for page in range(1, max_pages+1):
+    howmanypagesleft = None
+    for page in range(max_pages):
         time.sleep(delay)
-        data = search_page(session, category, country, page, page_size)
-        if not data:
-            return res
-        if len(data['products']) == 0 or number_of_pages(len(data['products']), page_size) == 0:
-            return res
-        for product in data['products']:
-            res.append(product)
+                                    # add +1 to page to start at page 1
+        data = search_page(session, category, country, page+1, page_size)
+        if not data: return res
+        
+        if not howmanypagesleft:
+            howmanypagesleft = number_of_pages(data.get("count", 0), page_size)
+        
+        res.extend(data['products'])
+
+        howmanypagesleft -= 1
+        if howmanypagesleft == 0: return res
     return res
 
+    # res = []
+    # howmanyleft = None
+    # for page in range(1, max_pages+1):
+    #     time.sleep(delay)
+    #     data = search_page(session, category, country, page, page_size)
+    #     if not data:
+    #         return res
+    #     if howmanyleft == None:
+    #         howmanyleft = number_of_pages(data.get("count", 0), page_size)
+
+    #     res.extend(data['products'])
+    #     if howmanyleft <= 0:
+    #         return res
+    #     else:
+    #         howmanyleft -= page_size
+    # return res
+
+    # products = []
+    # total_pages = None
+    # page = 1
+    # while page <= max_pages:
+    #     if page > 1:
+    #         time.sleep(delay)
+    #     data = search_page(session, category, country, page=page, page_size=page_size)
+    #     if total_pages is None:
+    #         total_pages = number_of_pages(data.get("count", 0), page_size)
+    #     items = data["products"] or []
+    #     if not items:
+    #         break
+    #     products.extend(items)
+    #     if page >= total_pages:
+    #         break
+    #     page +=1
+    # return products
 
 def download_image(session, url, path, chunk_size=64 * 1024):
     """Download a (possibly big) file without keeping it all in memory -> the number of bytes written.
@@ -255,7 +295,14 @@ def build_edit_request(barcode, changes, user_id, password):
         request.headers["Content-Type"] -> "application/x-www-form-urlencoded"
     """
     # ----- Exercise 8: build_edit_request -----
-    raise NotImplementedError("Exercise 8 (build_edit_request): not done yet")
+    params = {"code": barcode, "user_id": user_id, "password": password, **changes}
+    url = STAGING + "/cgi/product_jqm2.pl"
+    req = requests.Request('POST', 
+                           url=url, 
+                           data=params, 
+                           headers={"Content-Type": "application/x-www-form-urlencoded"}, 
+                           auth=STAGING_AUTH)
+    return req.prepare()
 
 
 # ==============================================================================
@@ -291,7 +338,27 @@ def product_row(product):
     Any missing value -> None (use .get() everywhere, and to_float for the numbers). Never a KeyError.
     """
     # ----- Exercise 9: product_row -----
-    raise NotImplementedError("Exercise 9 (product_row): not done yet")
+    brands = product.get("brands") or None
+    nutriments = product.get("nutriments") or {}
+    
+    grade = product.get("nutriscore_grade")
+    if type(grade) == str and grade.lower() not in ("", "unknown", "not-applicable"):
+        nutriscore = grade.upper()
+    else:
+        nutriscore = None
+
+    return {
+        "code": product.get("code") or None,
+        "name": product.get("product_name") or None,
+        "image_url": product.get("image_front_url"),
+        "brand": brands.split(",")[0].strip() if brands else None,
+        "nutriscore": nutriscore,
+        "kcal_100g": to_float(nutriments.get("energy-kcal_100g")),
+        "sugars_100g": to_float(nutriments.get("sugars_100g")),
+        "fat_100g": to_float(nutriments.get("fat_100g")),
+        "salt_100g": to_float(nutriments.get("salt_100g")),
+        "proteins_100g": to_float(nutriments.get("proteins_100g")),
+    }
 
 
 def jsonld_types(html):
@@ -304,8 +371,19 @@ def jsonld_types(html):
     A block that is not valid JSON is skipped.
     """
     # ----- Exercise 10: jsonld_types -----
-    # BeautifulSoup(html, "lxml").select('script[type="application/ld+json"]'), then json.loads(tag.string)
-    raise NotImplementedError("Exercise 10 (jsonld_types): not done yet")
+    tags = BeautifulSoup(html, "lxml").select('script[type="application/ld+json"]')
+    res = []
+    
+    for tag in tags:
+        raw = tag.string
+        if not raw: continue
+
+        try: 
+            data = json.loads(raw)
+            res.append(data.get("@type"))
+        except: continue
+        
+    return res
 
 
 def title_from_html(html):
@@ -321,7 +399,17 @@ def title_from_html(html):
     Compare with the API: same information, but here it depends on the page design (it can change any day).
     """
     # ----- Exercise 11: title_from_html -----
-    raise NotImplementedError("Exercise 11 (title_from_html): not done yet")
+    res = { "name": None, "brand": None, "quantity": None }
+    if "</h1>" not in html:
+        return res
+    
+    h1 = BeautifulSoup(html, "lxml").select_one("h1")
+    split = h1.get_text().split("–")
+
+    res["name"] = split[0].replace("\xa0", " ").strip()
+    res["brand"] = split[1].replace("\xa0", " ").strip()
+    res["quantity"] = split[2].replace("\xa0", " ").strip()
+    return res
 
 
 # ==============================================================================
@@ -339,4 +427,19 @@ def sugar_by_grade(rows):
     pandas: DataFrame(rows), dropna(subset=[...]), groupby("nutriscore").agg(products=(...), mean_sugars=(...))
     """
     # ----- Exercise 12: sugar_by_grade -----
-    raise NotImplementedError("Exercise 12 (sugar_by_grade): not done yet")
+    if not rows:
+        return pd.DataFrame(
+            columns=["products", "mean_sugars"],
+            index=pd.Index([], name="nutriscore"),
+        )
+
+    df = pd.DataFrame(rows).dropna(subset=["nutriscore"])
+
+    return (
+        df.groupby("nutriscore", sort=True)
+        .agg(
+            products=("nutriscore", "count"),
+            mean_sugars=("sugars_100g", "mean"),
+        )
+        .round({"mean_sugars": 1})
+    )
