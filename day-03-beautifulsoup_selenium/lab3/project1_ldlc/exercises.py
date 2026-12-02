@@ -190,8 +190,39 @@ def listing_items(html):
          "reviews": 5}                                             # from the "5 avis" text (exercise 4); 0 if none
     """
     # ----- Exercise 5: listing_items -----
-    raise NotImplementedError("Exercise 5 (listing_items): not done yet")
+    soup = BeautifulSoup(html, "lxml")
+    items = []
 
+    for li in soup.select("li.pdt-item"):
+        title = li.select_one("h3.title-3 a, h3 a")
+        if not title:
+            continue
+
+        href = title.get("href")
+        desc = li.select_one("p.desc")
+        star = li.select_one("[class*=star-]")
+        rating_box = li.select_one(".ratingClient")
+
+        rating = None
+        if star:
+            classes = " ".join(star.get("class", []))
+            rating = rating_from_class(classes)
+
+        reviews = 0
+        if rating_box:
+            review_text = rating_box.get_text(" ", strip=True)
+            reviews = count_from_text(review_text) or 0
+
+        items.append({
+            "id": li.get("data-id"),
+            "name": title.get_text(" ", strip=True),
+            "url": urljoin(SITE, href) if href else None,
+            "description": desc.get_text(" ", strip=True) if desc else "",
+            "rating": rating,
+            "reviews": reviews,
+        })
+
+    return items
 
 def page_urls(html, category_url=CATEGORY_URL):
     """Find the URLs of ALL the pages of the list, from any one of them.
