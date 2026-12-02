@@ -170,7 +170,11 @@ def count_from_text(text):
         count_from_text("")                -> 0
     """
     # ----- Exercise 4: count_from_text -----
-    raise NotImplementedError("Exercise 4 (count_from_text): not done yet")
+    if not text: return 0
+
+    normalized = "".join(str(text).split())
+    match = re.search(r"\d+", normalized)
+    return int(match.group()) if match else 0
 
 
 def listing_items(html):
