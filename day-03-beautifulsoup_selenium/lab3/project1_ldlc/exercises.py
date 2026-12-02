@@ -59,8 +59,15 @@ def rule_matches(rule, path):
         rule_matches("", "/anything")                           -> False   (an empty rule matches nothing)
     """
     # ----- Exercise 1: rule_matches -----
-    raise NotImplementedError("Exercise 1 (rule_matches): not done yet")
+    if not rule: return False
 
+    must_end_here = rule[-1] == "$"
+    pattern = rule[:-1] if must_end_here else rule
+    pattern = re.escape(pattern).replace(r"\*", ".*")
+    if must_end_here:
+        pattern += r"\Z"
+
+    return re.match(pattern, path) != None
 
 def rules_for_everyone(robots_text):
     """(Given.) The rules of the "User-agent: *" groups, as a list of ("allow" | "disallow", rule).
@@ -100,7 +107,17 @@ def allowed(robots_text, url):
         allowed("User-agent: *\\nDisallow: /a\\nAllow: /a/b", "https://x/a/b/c") -> True  (the longer rule wins)
     """
     # ----- Exercise 2: allowed -----
-    raise NotImplementedError("Exercise 2 (allowed): not done yet")
+    parsed = urlsplit(url)
+    path = parsed.path or "/"
+    if parsed.query: path += "?" + parsed.query
+
+    matches = (
+        (len(rule.rstrip("$").replace("*", "")), kind.lower() == "allow")
+        for kind, rule in rules_for_everyone(robots_text)
+        if rule_matches(rule, path)
+    )
+    _, is_allowed = max(matches, default=(0, True))
+    return is_allowed
 
 
 # ==============================================================================
@@ -133,7 +150,11 @@ def rating_from_class(class_name):
         rating_from_class(None)      -> None
     """
     # ----- Exercise 3: rating_from_class -----
-    raise NotImplementedError("Exercise 3 (rating_from_class): not done yet")
+    if not class_name or "star" not in class_name:
+        return None
+
+    split = class_name.split("-")
+    return int(split[-1])/2
 
 
 def count_from_text(text):
