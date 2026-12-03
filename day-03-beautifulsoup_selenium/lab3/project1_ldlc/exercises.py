@@ -238,7 +238,29 @@ def page_urls(html, category_url=CATEGORY_URL):
         page_urls("<p>no pagination</p>")  -> [category_url]
     """
     # ----- Exercise 6: page_urls -----
-    raise NotImplementedError("Exercise 6 (page_urls): not done yet")
+    soup = BeautifulSoup(html, "lxml")
+    pagination = soup.select_one("ul.pagination")
+    if not pagination: return [category_url]
+
+    last_page = 1
+
+    for tag in pagination.select("[data-page]"):
+        page = tag.get("data-page", "").strip()
+        if page.isdigit():
+            last_page = max(last_page, int(page))
+
+    for li in pagination.select("li.active"):
+        match = re.search(r"\d+", li.get_text())
+        if match:
+            last_page = max(last_page, int(match.group()))
+
+    base = category_url.rstrip("/")
+    next_pages = [
+        f"{base}/page{page}/" for page in range(2, last_page + 1)
+    ]
+
+    all_pages = [category_url] + next_pages
+    return all_pages
 
 
 def listing_prices(html):
@@ -257,7 +279,29 @@ def listing_prices(html):
     Example: listing_prices(<listing_page1.html>)["https://www.ldlc.com/fiche/PB00686694.html"] -> 969.95
     """
     # ----- Exercise 7: listing_prices -----
-    raise NotImplementedError("Exercise 7 (listing_prices): not done yet")
+    soup = BeautifulSoup(html, "lxml")
+    scripts = soup.select('script[type="application/ld+json"]')
+    prices = {}
+
+    for script in scripts:
+        try: data = json.loads(script.get_text())
+        except: continue
+
+        if type(data) != dict or data.get("@type") != "ItemList" or not data.get("itemListElement"):
+            continue
+
+        for entry in data.get("itemListElement"):
+            product = entry.get("item") if type(entry) ==  dict else None
+            offers = product.get("offers") if type(product) ==  dict else None
+            if type(offers) != dict: continue
+
+            url = product.get("url")
+            price = offers.get("price")
+
+            if url and price is not None:
+                prices[urljoin(SITE, url)] = float(price)
+
+    return prices
 
 
 # ==============================================================================
@@ -278,8 +322,18 @@ def parse_price(text):
         parse_price("")               -> None
     """
     # ----- Exercise 8: parse_price -----
-    raise NotImplementedError("Exercise 8 (parse_price): not done yet")
+    if not text:
+        return None
 
+    cleaned = text.strip(" ").replace(",", ".")
+    cleaned = re.sub(r"[\s\u00a0\u202f]+", "", cleaned)
+    
+    match = re.search(r"\d+(?:[€.]\d+)?€?", cleaned)
+    if not match:
+        return None
+
+    price = match.group().replace("€", ".").rstrip(".")
+    return float(price)
 
 def main_price(html):
     """Find THE price of the product on its page.
@@ -292,7 +346,15 @@ def main_price(html):
     Example: main_price(<product_PB00686694.html>) -> 969.95
     """
     # ----- Exercise 9: main_price -----
-    raise NotImplementedError("Exercise 9 (main_price): not done yet")
+    soup = BeautifulSoup(html, "lxml")
+    infoprice = soup.select_one(".product-infoPrice")
+    if not infoprice:
+        return None
+
+    price = infoprice.select_one(".price")
+    if not price:
+        return None
+    return parse_price(price.get_text(" ", strip=True))
 
 
 def spec_table(html):
@@ -313,7 +375,50 @@ def spec_table(html):
     Look at the rows near "Sorties vidéo" and "Marque" in samples/product_PB00686694.html.
     """
     # ----- Exercise 10: spec_table -----
-    raise NotImplementedError("Exercise 10 (spec_table): not done yet")
+    soup = BeautifulSoup(html, "lxml")
+    table = soup.select_one("table#product-parameters")
+    if not table:
+        return {}
+
+    specs = {}
+    current_section = None
+    last_label = None
+
+    for row in table.select("tr"):
+        cells = row.find_all("td", recursive=False)
+        if not cells:
+            continue
+
+        if len(cells) >= 3:
+            heading = cells[0].find("h2")
+            if heading:
+                current_section = re.sub(r"\s+", " ", heading.get_text(" ")).strip()
+                specs.setdefault(current_section, {})
+
+        if len(cells) >= 2 and current_section:
+            label_cell, value_cell = cells[-2], cells[-1]
+            for hidden_label in value_cell.find_all("label"):
+                hidden_label.decompose()
+
+            sub_heading = label_cell.find("h3")
+            if sub_heading:
+                last_label = re.sub(r"\s+", " ", sub_heading.get_text(" ")).strip()
+                value_text = re.sub(r"\s+", " ", value_cell.get_text(" ")).strip()
+                specs[current_section][last_label] = value_text
+
+        elif len(cells) == 1 and current_section and last_label:
+            value_cell = cells[0]
+            for hidden_label in value_cell.find_all("label"):
+                hidden_label.decompose()
+
+            extra_value = re.sub(r"\s+", " ", value_cell.get_text(" ")).strip()
+            if extra_value:
+                previous_value = specs[current_section].get(last_label, "")
+                specs[current_section][last_label] = (
+                    f"{previous_value}, {extra_value}" if previous_value else extra_value
+                )
+
+    return specs
 
 
 def jsonld_product(html):
@@ -328,7 +433,37 @@ def jsonld_product(html):
          "in_stock": True}             # True when the "availability" of "offers" ends with "InStock"
     """
     # ----- Exercise 11: jsonld_product -----
-    raise NotImplementedError("Exercise 11 (jsonld_product): not done yet")
+    soup = BeautifulSoup(html, "lxml")
+    scripts = soup.select('script[type="application/ld+json"]')
+
+    for script in scripts:
+        try: data = json.loads(script.get_text())
+        except: continue
+
+        if type(data) != dict: continue
+
+        block_type = data.get("@type")
+        if block_type != "Product" and "Product" not in (block_type):
+            continue
+
+        brand = data.get("brand")
+        if type(brand) == dict:
+            brand = brand.get("name")
+
+        offers = data.get("offers")
+        if type(offers) == list:
+            offers = offers[0]
+
+        return {
+            "name": data.get("name"),
+            "gtin13": data.get("gtin13"),
+            "brand": brand,
+            "price": float(offers.get("price")) if offers.get("price") else None,
+            "currency": offers.get("priceCurrency"),
+            "in_stock": str(offers.get("availability", "")).endswith("InStock"),
+        }
+
+    return None
 
 
 def first_number(text):
@@ -380,7 +515,12 @@ def fetch_html(session, url, robots_text):
     4. Return the HTML text.
     """
     # ----- Exercise 13: fetch_html -----
-    raise NotImplementedError("Exercise 13 (fetch_html): not done yet")
+    if not allowed(robots_text, url):
+        raise PermissionError(f"URL {url} is disallowed by robots.txt")
+
+    response = session.get(url, timeout=TIMEOUT)
+    response.raise_for_status()
+    return response.text
 
 
 def crawl(session, robots_text, category_url=CATEGORY_URL, max_pages=MAX_PAGES, max_products=MAX_PRODUCTS,
@@ -393,7 +533,28 @@ def crawl(session, robots_text, category_url=CATEGORY_URL, max_pages=MAX_PAGES, 
     Use exercise 13 for every download, and wait `delay` seconds before every download except the first one.
     """
     # ----- Exercise 14: crawl -----
-    raise NotImplementedError("Exercise 14 (crawl): not done yet")
+    first_html = fetch_html(session, category_url, robots_text)
+    urls = page_urls(first_html, category_url)
+    htmls = [first_html]
+
+    for url in urls[1:max_pages]:
+        if delay: time.sleep(delay)
+        htmls.append(fetch_html(session, url, robots_text))
+
+    product_urls = []
+    for html in htmls:
+        for li in listing_items(html):
+            url = li.get("url")
+            if url and url not in product_urls:
+                product_urls.append(url)
+
+    records = []
+    for product_url in product_urls[:max_products]:
+        if delay: time.sleep(delay)
+        html = fetch_html(session, product_url, robots_text)
+        records.append(product_record(html, product_url))
+
+    return records
 
 
 # ==============================================================================
@@ -412,4 +573,17 @@ def price_table(records):
         - the index must be 0, 1, 2 ... in the new order.
     """
     # ----- Exercise 15: price_table -----
-    raise NotImplementedError("Exercise 15 (price_table): not done yet")
+        records.append(product_record(html, product_url))
+
+    return records
+
+
+# ==============================================================================
+# PART 5 · ANALYSIS
+# ==============================================================================
+
+def price_table(records):
+    """Make a table of the best deals: the price for each GB of video memory.
+
+    Input:  a list of product records (exercise 12).
+    Return: a pandas DataFrame with the columns name, chipset, memory_gb, price, eur_per_gb, where
