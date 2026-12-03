@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Update for day 4</title>
+<style>
+  :root {
+    --bg: #ffffff; --text: #1f2328; --muted: #59636e; --line: #d1d9e0; --soft: #f6f8fa;
+    --accent: #0969da; --ok: #1a7f37; --ok-soft: #dafbe1; --warn: #9a6700; --warn-soft: #fff8c5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1117; --text: #e6edf3; --muted: #9198a1; --line: #3d444d; --soft: #151b23;
+      --accent: #4493f8; --ok: #3fb950; --ok-soft: #0f2e1a; --warn: #d29922; --warn-soft: #2e2510;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1117; --text: #e6edf3; --muted: #9198a1; --line: #3d444d; --soft: #151b23;
+    --accent: #4493f8; --ok: #3fb950; --ok-soft: #0f2e1a; --warn: #d29922; --warn-soft: #2e2510;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.9rem; margin: 0 0 6px; }
+  p.lead { color: var(--muted); font-size: 1.1rem; margin-top: 0; }
+  .step { border: 1px solid var(--line); border-radius: 10px; padding: 4px 20px 14px; margin: 20px 0; }
+  .step h2 { font-size: 1.2rem; margin: 14px 0 8px; display: flex; align-items: center; gap: 10px; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff;
+         display: inline-flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em;
+         background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+        overflow-x: auto; font-size: 0.88rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); }
+  .note { background: var(--warn-soft); border-left: 4px solid var(--warn); padding: 10px 14px; border-radius: 6px; }
+  .good { background: var(--ok-soft); border-left: 4px solid var(--ok); padding: 10px 14px; border-radius: 6px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Update your ESILV_LAB for day 4</h1>
+<p class="lead">Day 4 needs <b>one new Python package</b>: <code>seaborn</code> (for the charts of lesson 1). Everything
+else, you already have. It takes 2 minutes.</p>
+
+<div class="step">
+<h2><span class="num">1</span> Open a terminal in your ESILV_LAB folder</h2>
+<p>In VS Code: <b>File → Open Folder</b> → choose your <code>ESILV_LAB</code> folder. Then <b>Terminal → New
+Terminal</b>.</p>
+<p>Check: the command <code>dir</code> (Windows) or <code>ls</code> (Mac) shows <code>pyproject.toml</code>.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">2</span> Add the new package</h2>
+<pre><code>uv add seaborn==0.13.2</code></pre>
+<p>This one command does everything: it adds seaborn to your <code>pyproject.toml</code> and <code>uv.lock</code>, and
+installs it (with <code>matplotlib</code>, which draws the charts). At the end you see lines like:</p>
+<pre><code> + matplotlib==3.11.2
+ + seaborn==0.13.2</code></pre>
+</div>
+
+<div class="step">
+<h2><span class="num">3</span> Check it</h2>
+<pre><code>uv run python -c "import seaborn; print(seaborn.__version__)"</code></pre>
+<pre><code>0.13.2</code></pre>
+<div class="good">You see <code>0.13.2</code>: your setup is ready for day 4.</div>
+</div>
+
+<div class="step">
+<h2><span class="num">4</span> Restart your notebooks</h2>
+<p>If a notebook was already open in VS Code: click <b>Restart</b> in the notebook toolbar (so it sees the new
+package). The kernel must be the one of <code>ESILV_LAB/.venv</code> (top-right corner of the notebook), as for the other
+days.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">5</span> Get the day 4 files</h2>
+<p>Unzip <code>day-04-production.zip</code> <b>inside</b> your <code>ESILV_LAB</code> folder. You get
+<code>ESILV_LAB/day-04-production/lab4/</code> with the 5 lessons and project 1.</p>
+<p>Two more things, only for the end of day 4:</p>
+<ul>
+  <li><b>Lesson 5</b> uses MongoDB: in the <code>ESILV_LAB</code> folder, <code>docker compose up -d</code> (Docker
+    Desktop must be open).</li>
+  <li><b>Project 1</b> runs in Docker: follow
+    <code>day-04-production/lab4/project1_souled_pipeline/Docker_Step_by_Step.html</code> (it also shows how to install
+    Docker Desktop).</li>
+</ul>
+</div>
+
+<div class="step">
+<h2><span class="num">?</span> Something does not work</h2>
+<table>
+  <tr><th>You see</th><th>Do</th></tr>
+  <tr><td><code>uv: command not found</code> / <code>'uv' is not recognized</code></td>
+      <td>uv is not installed, or the terminal was opened before: close the terminal, open a new one. Still there?
+      Install uv again, as on day 1.</td></tr>
+  <tr><td><code>No `pyproject.toml` found</code></td>
+      <td>The terminal is not in the <code>ESILV_LAB</code> folder: step 1.</td></tr>
+  <tr><td>In a notebook: <code>No module named 'seaborn'</code></td>
+      <td>Restart the notebook (step 4), and check that its kernel is <code>ESILV_LAB/.venv</code>.</td></tr>
+</table>
+<p class="note">Do not delete your <code>.venv</code> folder or your <code>uv.lock</code>: the command of step 2 updates
+them for you.</p>
+</div>
+
+</main>
+</body>
+</html>

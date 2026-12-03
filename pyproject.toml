@@ -36,6 +36,7 @@ dependencies = [
     "pyarrow==26.0.1",          # write / read Parquet
     # all labs
     "ipykernel==7.4.0",         # run the notebooks in VS Code / Kiro / Jupyter
+    "seaborn==0.13.2",
 ]
 
 [dependency-groups]

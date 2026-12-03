@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 1 in Docker</title>
+<style>
+  :root {
+    --bg: #ffffff; --text: #1f2328; --muted: #59636e; --line: #d1d9e0; --soft: #f6f8fa;
+    --accent: #0969da; --ok: #1a7f37; --ok-soft: #dafbe1; --warn: #9a6700; --warn-soft: #fff8c5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1117; --text: #e6edf3; --muted: #9198a1; --line: #3d444d; --soft: #151b23;
+      --accent: #4493f8; --ok: #3fb950; --ok-soft: #0f2e1a; --warn: #d29922; --warn-soft: #2e2510;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1117; --text: #e6edf3; --muted: #9198a1; --line: #3d444d; --soft: #151b23;
+    --accent: #4493f8; --ok: #3fb950; --ok-soft: #0f2e1a; --warn: #d29922; --warn-soft: #2e2510;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.9rem; margin: 0 0 6px; }
+  p.lead { color: var(--muted); font-size: 1.1rem; margin-top: 0; }
+  .step { border: 1px solid var(--line); border-radius: 10px; padding: 4px 20px 12px; margin: 18px 0; }
+  .step h2 { font-size: 1.2rem; margin: 14px 0 8px; display: flex; align-items: center; gap: 10px; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff;
+         display: inline-flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em;
+         background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+        overflow-x: auto; font-size: 0.88rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .note { background: var(--warn-soft); border-left: 4px solid var(--warn); padding: 10px 14px; border-radius: 6px; }
+  .good { background: var(--ok-soft); border-left: 4px solid var(--ok); padding: 10px 14px; border-radius: 6px; }
+  a { color: var(--accent); }
+  h2.part { font-size: 1.45rem; margin: 48px 0 4px; padding-top: 20px; border-top: 2px solid var(--line); }
+  p.part-lead { color: var(--muted); margin-top: 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Project 1 in Docker</h1>
+<p class="lead">With Docker, you install nothing else: no Python, no Chrome, no MongoDB. The file
+<code>compose.yaml</code> starts 3 containers for you: <b>mongo</b> (the database), <b>chrome</b> (the browser) and
+<b>scraper</b> (Python, which runs <code>main.py</code> once).</p>
+
+<div class="step">
+<h2><span class="num">1</span> Install Docker Desktop</h2>
+<p>Download it from <a href="https://www.docker.com/products/docker-desktop/">docker.com/products/docker-desktop</a>,
+install it (keep the default options), and open it. Wait until it says <b>"Engine running"</b>.</p>
+<p class="note">Docker Desktop must be open every time you use Docker.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">2</span> Install MongoDB Compass</h2>
+<p>Compass is a window to look inside MongoDB. Download it from
+<a href="https://www.mongodb.com/try/download/compass">mongodb.com/try/download/compass</a> and install it.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">3</span> Open a terminal in the project folder</h2>
+<p>In VS Code: right-click the folder <code>project1_souled_pipeline</code> → <b>Open in Integrated Terminal</b>.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">4</span> Start</h2>
+<pre><code>docker compose up -d</code></pre>
+<p>It starts the 3 containers in the background (<code>-d</code>). The <b>first time</b>, Docker downloads them (about
+5 GB): it takes several minutes.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">5</span> Check that it runs</h2>
+<p>In Docker Desktop, open <b>Containers</b> → <code>project1_souled_pipeline</code>:</p>
+<ul>
+  <li><b>mongo</b> and <b>chrome</b>: running (green). They stay on.</li>
+  <li><b>scraper</b>: running for about 1 minute, then it stops. <code>Exited (0)</code> = it worked.</li>
+</ul>
+<p>While the scraper runs, you can watch Chrome work: <a href="http://localhost:7900">http://localhost:7900</a>
+(password: <code>secret</code>).</p>
+</div>
+
+<div class="step">
+<h2><span class="num">6</span> Read what the scraper did</h2>
+<pre><code>docker compose logs scraper</code></pre>
+<pre><code>INFO    run 2026-12-03 04:54: 2 categories, 48 products each
+INFO    /men/t-shirts: 48 products (48 new, 0 new prices), 0 bad
+INFO    /men/hoodies: 48 products (48 new, 0 new prices), 0 bad
+INFO    done: 2 categories ok, 0 failed | in MongoDB: 96 products, 96 prices</code></pre>
+</div>
+
+<div class="step">
+<h2><span class="num">7</span> See the data in MongoDB Compass</h2>
+<ol>
+  <li>Open Compass, click <b>Add new connection</b>.</li>
+  <li>Type <code>mongodb://localhost:27018</code> and click <b>Connect</b>.</li>
+  <li>Open the database <b>souled</b>:
+    <ul>
+      <li><b>products</b>: one document per product (96), with its latest price;</li>
+      <li><b>prices</b>: one document per product and per run: the price history.</li>
+    </ul></li>
+</ol>
+</div>
+
+<div class="step">
+<h2><span class="num">8</span> Stop</h2>
+<pre><code>docker compose down</code></pre>
+<p>It stops and removes the 3 containers. <b>The data stays</b> (Docker keeps it for the next time).</p>
+</div>
+
+<div class="step">
+<h2><span class="num">9</span> Run it again (tomorrow)</h2>
+<p>Do steps 4 to 8 again. This time the log says <code>0 new</code>, and in Compass <b>prices</b> has 192 documents:
+every run adds the price of each product. When a price changes, you see it here.</p>
+<div class="good">To scrape other categories: in <code>compose.yaml</code>, change the line <code>CATEGORIES</code>,
+then start again.</div>
+</div>
+
+<h2 class="part">Share the project as an image file</h2>
+<p class="part-lead">Up to now, the <b>scraper</b> container reads the code from this folder. To give the project to a
+colleague, you put the code <i>and</i> its Python packages inside one image, save that image as a file on a drive,
+and the colleague loads it. They need only Docker Desktop: no Python and no copy of your code folder.</p>
+
+<div class="step">
+<h2><span class="num">10</span> Add the recipe of the image to compose.yaml</h2>
+<p><code>compose.yaml</code> only <b>starts</b> containers from images that already exist. <b>mongo</b> and
+<b>chrome</b> are ready-made images, but <b>scraper</b> is plain <code>python:3.12-slim</code>: your code and your
+packages are not in any image yet. So we tell compose how to <b>build</b> one. No Dockerfile needed: the recipe goes
+inside <code>compose.yaml</code>.</p>
+<p>In <code>compose.yaml</code>, in the <code>scraper:</code> block, replace the line
+<code>image: python:3.12-slim</code> by:</p>
+<pre><code>    image: souled-scraper:1.0              # the name (and version) of OUR image
+    build:                                 # how to build it
+      context: .                           # the files to copy come from this folder
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /app
+        COPY requirements.txt ./
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY *.py ./
+        CMD ["python", "main.py"]</code></pre>
+<p>Recipe, line by line: start from Python 3.12, work in <code>/app</code>, install the packages, copy the code, and
+say what runs when the container starts. Leave the rest of the file as it is: on your computer
+<code>docker compose up -d</code> still works the same way.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">11</span> Build the image</h2>
+<pre><code>docker compose build scraper</code></pre>
+<p>Check that the image exists:</p>
+<pre><code>docker images souled-scraper</code></pre>
+</div>
+
+<div class="step">
+<h2><span class="num">12</span> Save the image as a file on a drive</h2>
+<p>Plug in a USB drive (here <code>E:</code>), or use your Google Drive / OneDrive folder, then:</p>
+<pre><code>docker save -o E:\souled-scraper.tar souled-scraper:1.0</code></pre>
+<p>For Google Drive, write its folder instead of <code>E:\</code>, in quotes because of the space:
+<code>docker save -o "G:\My Drive\souled-scraper.tar" souled-scraper:1.0</code>.</p>
+<p class="note">This file has only the scraper. The colleague's Docker downloads <b>mongo</b> and <b>chrome</b> from
+the internet the first time. To work <b>without internet</b>, put the 3 images in the file (about 5 GB):<br>
+<code>docker save -o E:\souled-all.tar souled-scraper:1.0 mongo:9.0 selenium/standalone-chrome:158.0-20261124</code></p>
+</div>
+
+<div class="step">
+<h2><span class="num">13</span> Put a compose file next to it</h2>
+<p>Copy <code>compose.yaml</code> onto the drive, next to the <code>.tar</code> file. In <b>that copy</b>, replace the
+whole <code>scraper:</code> block by this one. The colleague has no code folder, so there is no <code>build:</code>
+and no folder: the image already holds everything.</p>
+<pre><code>  scraper:
+    image: souled-scraper:1.0              # the image from the .tar file: code and packages inside
+    volumes:
+      - ./output:/app/output               # the log comes out in the folder output/
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      SELENIUM_URL: http://chrome:4444
+      HEADLESS: "false"
+      CATEGORIES: /men/t-shirts,/men/hoodies
+      MAX_ITEMS: "48"
+      TZ: Europe/Paris
+    depends_on:
+      mongo:
+        condition: service_healthy
+      chrome:
+        condition: service_healthy</code></pre>
+<p>Also delete the line <code>pip-cache:</code> at the bottom of the file (no longer used). Then share the 2 files:
+give the USB drive, or in Google Drive right-click → <b>Share</b> and send the link.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">14</span> On the colleague's computer</h2>
+<ol>
+  <li>Install and open Docker Desktop (step 1).</li>
+  <li>Put <code>souled-scraper.tar</code> and <code>compose.yaml</code> together in a folder, and open a terminal
+    there.</li>
+  <li>Load the image:
+    <pre><code>docker load -i souled-scraper.tar</code></pre>
+    It answers <code>Loaded image: souled-scraper:1.0</code>.</li>
+  <li>Start, exactly as you do:
+    <pre><code>docker compose up -d</code></pre>
+    then steps 5 to 8.</li>
+</ol>
+<p class="note">The image holds the <b>code</b>, not your <b>data</b>: your MongoDB data stays on your computer, the
+colleague starts with an empty database. An image built on a Windows PC also runs on a Mac M1–M4 (Docker emulates
+it), only more slowly.</p>
+<div class="good">You changed the code? In your <code>compose.yaml</code>, change the version
+(<code>souled-scraper:1.1</code>), run <code>docker compose build scraper</code> again, save it (step 12), share the
+new file, and change the version in the colleague's <code>compose.yaml</code> too.</div>
+</div>
+
+</main>
+</body>
+</html>

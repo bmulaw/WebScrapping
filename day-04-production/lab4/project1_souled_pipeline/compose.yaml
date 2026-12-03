@@ -1,0 +1,59 @@
+# Project 1 in Docker, with NO Dockerfile: three ready-made images from Docker Hub.
+#   mongo    = the MongoDB database (the data is kept in the volume "mongo-data")
+#   chrome   = a Chrome browser in a container (the official Selenium image)
+#   scraper  = Python 3.12: it installs requirements.txt, then runs main.py once, which drives the Chrome of "chrome"
+#              and saves into the MongoDB of "mongo"
+#
+#   docker compose up -d             start (in the background): the scraper runs once, Chrome and MongoDB stay on
+#   docker compose logs scraper      what the scraper did
+#   MongoDB Compass                  mongodb://localhost:27018  (see the data)
+#   http://localhost:7900            watch Chrome work (password: secret)
+#   docker compose down              stop and remove the containers (the data stays, in "mongo-data")
+
+services:
+  mongo:
+    image: mongo:9.0
+    ports:
+      - "127.0.0.1:27018:27017"            # MongoDB Compass connects to mongodb://localhost:27018 (only from this computer)
+    volumes:
+      - mongo-data:/data/db                # the database files: kept between runs
+    healthcheck:                           # "healthy" = MongoDB answers
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  chrome:
+    image: selenium/standalone-chrome:158.0-20261124
+    shm_size: 2gb                          # Chrome needs more shared memory than Docker's default (64 MB)
+    ports:
+      - "127.0.0.1:7900:7900"              # a web page to watch the browser (only from this computer)
+    healthcheck:                           # "healthy" = Chrome is ready to receive commands
+      test: ["CMD", "/opt/bin/check-grid.sh", "--host", "0.0.0.0", "--port", "4444"]
+      interval: 5s
+      timeout: 30s
+      retries: 12
+
+  scraper:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - .:/app                             # this folder inside the container: the code in, the log out (output/)
+      - pip-cache:/root/.cache/pip         # keep the downloaded packages: the next run starts faster
+    environment:                           # the settings of main.py
+      MONGO_URI: mongodb://mongo:27017     # "mongo" = the name of the database service
+      SELENIUM_URL: http://chrome:4444     # "chrome" = the name of the browser service
+      HEADLESS: "false"                    # a visible window, so you can watch it on http://localhost:7900
+      CATEGORIES: /men/t-shirts,/men/hoodies
+      MAX_ITEMS: "48"
+      TZ: Europe/Paris                     # the time zone of the logs (a container uses UTC by default)
+    command: sh -c "pip install --quiet --disable-pip-version-check --root-user-action=ignore -r requirements.txt && python main.py"
+    depends_on:                            # start only when MongoDB and Chrome are ready
+      mongo:
+        condition: service_healthy
+      chrome:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+  pip-cache:
