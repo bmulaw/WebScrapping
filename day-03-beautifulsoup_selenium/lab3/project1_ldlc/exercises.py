@@ -491,7 +491,35 @@ def product_record(html, url):
     If something is missing in the page, its value is None: the function must never crash.
     """
     # ----- Exercise 12: product_record -----
-    raise NotImplementedError("Exercise 12 (product_record): not done yet")
+    soup = BeautifulSoup(html, "lxml")
+    title = soup.select_one("h1.title-1")
+    name = title.get_text(" ", strip=True) if title else None
+
+    specs = spec_table(html)
+    brand = specs.get("Informations générales", {}).get("Marque")
+    chipset = specs.get("Chipset graphique", {}).get("Chipset graphique")
+    memory = specs.get("Mémoire", {}).get("Taille mémoire vidéo")
+    boost = specs.get("Chipset graphique", {}).get("Fréquence boostée")
+
+    jsonld = jsonld_product(html)
+    price = main_price(html)
+    price_jsonld = jsonld.get("price") if jsonld else None
+
+    match = re.search(r"/fiche/([^/?#]+)\.html", url)
+    product_id = match.group(1) if match else None
+
+    return {
+        "id": product_id,
+        "name": name,
+        "brand": brand,
+        "chipset": chipset,
+        "memory_gb": first_number(memory) if memory else None,
+        "boost_mhz": first_number(boost) if boost else None,
+        "price": price,
+        "price_jsonld": price_jsonld,
+        "same_price": price is not None and price_jsonld is not None and price == price_jsonld,
+        "url": url,
+    }
 
 
 # ==============================================================================
@@ -573,17 +601,17 @@ def price_table(records):
         - the index must be 0, 1, 2 ... in the new order.
     """
     # ----- Exercise 15: price_table -----
-        records.append(product_record(html, product_url))
+    rows = [
+        {
+            "name": r.get("name"),
+            "chipset": r.get("chipset"),
+            "memory_gb": r["memory_gb"],
+            "price": r["price"],
+            "eur_per_gb": round(r["price"] / r["memory_gb"], 2),
+        }
+        for r in records
+        if r.get("price") is not None and r.get("memory_gb")
+    ]
 
-    return records
-
-
-# ==============================================================================
-# PART 5 · ANALYSIS
-# ==============================================================================
-
-def price_table(records):
-    """Make a table of the best deals: the price for each GB of video memory.
-
-    Input:  a list of product records (exercise 12).
-    Return: a pandas DataFrame with the columns name, chipset, memory_gb, price, eur_per_gb, where
+    cols = ["name", "chipset", "memory_gb", "price", "eur_per_gb"]
+    return pd.DataFrame(rows, columns=cols).sort_values("eur_per_gb").reset_index(drop=True)
