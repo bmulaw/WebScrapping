@@ -80,7 +80,14 @@ def make_driver(headless=True, user_agent=USER_AGENT, log_network=True):
           (lesson 2, section 1).
     """
     # ----- Exercise 1: make_driver -----
-    raise NotImplementedError("Exercise 1 (make_driver): not done yet")
+    options = webdriver.ChromeOptions()
+    if headless:
+        options.add_argument("--headless=new")
+    options.add_argument("--window-size=1400,1000")
+    options.add_argument(f"--user-agent={user_agent}")
+    if log_network:
+        options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
+    return webdriver.Chrome(options=options)
 
 
 def wait_for_price(driver, timeout=10):
@@ -93,7 +100,14 @@ def wait_for_price(driver, timeout=10):
     No price after `timeout` seconds: let Selenium's TimeoutException go up (do not catch it).
     """
     # ----- Exercise 2: wait_for_price -----
-    raise NotImplementedError("Exercise 2 (wait_for_price): not done yet")
+    def price_found(driver):
+        elements = driver.find_elements(By.CSS_SELECTOR, "[class*='nonmembershipProductPrice']")
+        if not elements: return False
+        return elements[0] if re.search(r"\d+", elements[0].text) else False
+
+    element = WebDriverWait(driver, timeout).until(price_found)
+    match = re.search(r"\d+", element.text)
+    return int(match.group())
 
 
 def read_sizes(driver):
@@ -113,7 +127,29 @@ def read_sizes(driver):
     Think: what does Selenium give you for the text of an element that is hidden?
     """
     # ----- Exercise 3: read_sizes -----
-    raise NotImplementedError("Exercise 3 (read_sizes): not done yet")
+    def find_size_items(d):
+        return d.find_elements(By.CSS_SELECTOR, "ul.sizelist > li")
+
+    items = WebDriverWait(driver, 10).until(find_size_items)
+
+    sizes = []
+    for item in items:
+        size = item.find_element(By.CSS_SELECTOR, "label span").text.strip()
+        available = "outstock" not in str(item.get_attribute("class"))
+
+        stock = ""
+        if available:
+            sections = item.find_elements(By.CSS_SELECTOR, "section.total-stock")
+            stock = next((s.text for s in sections if s.is_displayed()), "")
+
+        match = re.search(r"\d+", stock)
+        sizes.append({
+            "size": size,
+            "available": available,
+            "left": int(match.group()) if match else None,
+        })
+
+    return sizes
 
 
 def open_section(driver, title, timeout=10):
@@ -130,7 +166,22 @@ def open_section(driver, title, timeout=10):
     Example: open_section(driver, "Product Description") -> "This polo's got your back (and style game) covered. ..."
     """
     # ----- Exercise 4: open_section -----
-    raise NotImplementedError("Exercise 4 (open_section): not done yet")
+    def find_title_button(d):
+        for button_el in d.find_elements(By.CSS_SELECTOR, "#accordion button"):
+            if button_el.text.strip() == title:
+                return button_el
+        return False
+
+    button = WebDriverWait(driver, timeout).until(find_title_button)
+    button.click()
+
+    def panel_appears(d):
+        panels = d.find_elements(By.CSS_SELECTOR, "#accordion .card-block")
+        if len(panels) == 1 and panels[0].is_displayed():
+            return panels[0].text.strip()
+        return False
+
+    return WebDriverWait(driver, timeout).until(panel_appears)
 
 
 # ==============================================================================
@@ -153,7 +204,20 @@ def network_events(log_entries):
     Return: the list of the decoded "message" dicts whose "method" starts with "Network.", in the same order.
     """
     # ----- Exercise 5: network_events -----
-    raise NotImplementedError("Exercise 5 (network_events): not done yet")
+    events = []
+    for entry in log_entries:
+        try: 
+            outer = json.loads(entry["message"])
+            message = outer.get("message", outer)
+        except: continue
+
+        if type(message) != dict: continue
+
+        method = message.get("method", "")
+        if method.startswith("Network."):
+            events.append(message)
+
+    return events
 
 
 def find_api_calls(events, url_part):
@@ -171,7 +235,41 @@ def find_api_calls(events, url_part):
         two calls: GET .../pricing (200) and GET .../inventory (200)
     """
     # ----- Exercise 6: find_api_calls -----
-    raise NotImplementedError("Exercise 6 (find_api_calls): not done yet")
+    statuses = {
+        e["params"]["requestId"]: e["params"]["response"]["status"]
+        for e in events
+        if e.get("method") == "Network.responseReceived"
+    }
+
+    calls = {}
+    for event in events:
+        if event.get("method") != "Network.requestWillBeSent":
+            continue
+
+        params = event["params"]
+        request = params["request"]
+        url = request.get("url", "")
+        request_id = params.get("requestId")
+
+        if url_part not in url or request_id in calls:
+            continue
+
+        body = request.get("postData")
+        if body:
+            try:
+                body = json.loads(body)
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+        calls[request_id] = {
+            "request_id": request_id,
+            "method": request.get("method"),
+            "url": url,
+            "body": body,
+            "status": statuses.get(request_id),
+        }
+
+    return list(calls.values())
 
 
 def response_json(driver, request_id):
@@ -183,7 +281,11 @@ def response_json(driver, request_id):
     give the body encoded in base64 (it tells you so in its answer): decode it first in that case.
     """
     # ----- Exercise 7: response_json -----
-    raise NotImplementedError("Exercise 7 (response_json): not done yet")
+    answer = driver.execute_cdp_cmd("Network.getResponseBody", {"requestId": request_id})
+    body = answer.get("body", "")
+    if answer.get("base64Encoded"):
+        body = base64.b64decode(body).decode("utf-8")
+    return json.loads(body)
 
 
 # ==============================================================================
@@ -205,7 +307,21 @@ def sizes_from_inventory(inventory):
     "available" is True when the stock is above 0.
     """
     # ----- Exercise 8: sizes_from_inventory -----
-    raise NotImplementedError("Exercise 8 (sizes_from_inventory): not done yet")
+    sizes = []
+    for v in inventory.get("variant", []):
+        size = None
+        for attribute in v.get("attributes", []):
+            if attribute.get("name") == "size":
+                size = attribute.get("value")
+                break # gotta exit this loop to go back to the outer loop
+        if size is None: continue
+        stock = int(v.get("stock", 0))
+        sizes.append({
+            "size": size,
+            "stock": stock,
+            "available": stock > 0,
+        })
+    return sizes
 
 
 def price_row(pricing):
@@ -218,7 +334,16 @@ def price_row(pricing):
         discount_pct  the discount from mrp to price, in %, rounded to an int (0 when there is no mrp)
     """
     # ----- Exercise 9: price_row -----
-    raise NotImplementedError("Exercise 9 (price_row): not done yet")
+    price = int(pricing.get("price", 0))
+    mrp = int(pricing.get("mrp") or 0)
+    exclusive_price = int(pricing.get("exclusive_price") or 0)
+
+    return {
+        "price": price,
+        "mrp": mrp,
+        "member_price": exclusive_price,
+        "discount_pct": round((mrp - price) * 100 / mrp) if mrp else 0,
+    }
 
 
 # ==============================================================================
@@ -249,7 +374,9 @@ def api_url(slug, what):
              -> "https://api.thesouledstore.com/api/v2/product/solids-inkstone-oversized-polos/pricing"
     """
     # ----- Exercise 10: api_url -----
-    raise NotImplementedError("Exercise 10 (api_url): not done yet")
+    if what not in ("pricing", "inventory"):
+        raise ValueError("what must be 'pricing' or 'inventory'")
+    return f"{PRODUCT_API}/{slug}/{what}"
 
 
 def fetch_json(session, url):
@@ -261,7 +388,11 @@ def fetch_json(session, url):
     - otherwise: return the decoded JSON.
     """
     # ----- Exercise 11: fetch_json -----
-    raise NotImplementedError("Exercise 11 (fetch_json): not done yet")
+    response = session.get(url, timeout=TIMEOUT)
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    return response.json()
 
 
 def product_report(session, slugs, delay=DELAY_SECONDS):
@@ -278,7 +409,26 @@ def product_report(session, slugs, delay=DELAY_SECONDS):
         - wait `delay` seconds before every request except the very first one.
     """
     # ----- Exercise 12: product_report -----
-    raise NotImplementedError("Exercise 12 (product_report): not done yet")
+    rows = []
+    for i, slug in enumerate(slugs):
+        if i > 0 and delay: time.sleep(delay)
+        pricing = fetch_json(session, api_url(slug, "pricing"))
+
+        if delay: time.sleep(delay)
+        inventory = fetch_json(session, api_url(slug, "inventory"))
+
+        if pricing is None or inventory is None: continue
+
+        sizes = sizes_from_inventory(inventory)
+        rows.append({
+            "slug": slug,
+            **price_row(pricing),
+            "in_stock": " ".join(s["size"] for s in sizes if s["available"]),
+            "sold_out": " ".join(s["size"] for s in sizes if not s["available"]),
+            "few_left": " ".join(s["size"] for s in sizes if s["available"] and s["stock"] <= 5),
+        })
+
+    return rows
 
 
 def compare_sizes(page_sizes, api_sizes):
@@ -290,4 +440,14 @@ def compare_sizes(page_sizes, api_sizes):
              "only_api_available": the sizes available in the API but not on the page, sorted}
     """
     # ----- Exercise 13: compare_sizes -----
-    raise NotImplementedError("Exercise 13 (compare_sizes): not done yet")
+    page_map = {s["size"]: bool(s.get("available")) for s in page_sizes}
+    api_map = {s["size"]: bool(s.get("available")) for s in api_sizes}
+
+    page_available = {size for size, avail in page_map.items() if avail}
+    api_available = {size for size, avail in api_map.items() if avail}
+
+    return {
+        "same": page_map == api_map,
+        "only_page_available": sorted(page_available - api_available),
+        "only_api_available": sorted(api_available - page_available),
+    }
