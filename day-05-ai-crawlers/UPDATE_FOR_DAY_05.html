@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Update for day 5</title>
+<style>
+  :root {
+    --bg: #ffffff; --text: #1f2328; --muted: #59636e; --line: #d1d9e0; --soft: #f6f8fa;
+    --accent: #0969da; --ok: #1a7f37; --ok-soft: #dafbe1; --warn: #9a6700; --warn-soft: #fff8c5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1117; --text: #e6edf3; --muted: #9198a1; --line: #3d444d; --soft: #151b23;
+      --accent: #4493f8; --ok: #3fb950; --ok-soft: #0f2e1a; --warn: #d29922; --warn-soft: #2e2510;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1117; --text: #e6edf3; --muted: #9198a1; --line: #3d444d; --soft: #151b23;
+    --accent: #4493f8; --ok: #3fb950; --ok-soft: #0f2e1a; --warn: #d29922; --warn-soft: #2e2510;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.9rem; margin: 0 0 6px; }
+  p.lead { color: var(--muted); font-size: 1.1rem; margin-top: 0; }
+  .step { border: 1px solid var(--line); border-radius: 10px; padding: 4px 20px 14px; margin: 20px 0; }
+  .step h2 { font-size: 1.2rem; margin: 14px 0 8px; display: flex; align-items: center; gap: 10px; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff;
+         display: inline-flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em;
+         background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+        overflow-x: auto; font-size: 0.88rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); }
+  .note { background: var(--warn-soft); border-left: 4px solid var(--warn); padding: 10px 14px; border-radius: 6px; }
+  .good { background: var(--ok-soft); border-left: 4px solid var(--ok); padding: 10px 14px; border-radius: 6px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Update your ESILV_LAB for day 5</h1>
+<p class="lead">Day 5: AI crawlers (Firecrawl, Jina Reader), a scraper + AI (Groq, or Ollama on your laptop), MCP, and exercises. You need 1 new Python package, and your free
+API keys.</p>
+
+<div class="step">
+<h2><span class="num">1</span> Add the new package</h2>
+<p>In VS Code, open your <code>ESILV_LAB</code> folder, then <b>Terminal → New Terminal</b>, and copy this command:</p>
+<pre><code>uv add mcp==2.3.0</code></pre>
+<p>At the end you see a line like <code>+ mcp==2.3.0</code>. (Firecrawl is already installed since day 3; Jina needs
+no package.)</p>
+<p>Notebooks 3, 4 and 5 use an AI: Groq (a free key, step 3) or <b>Ollama</b>. Install Ollama, which runs an AI on your laptop: download it from
+<a href="https://ollama.com/download">ollama.com/download</a> and install it. Then, in the terminal:</p>
+<pre><code>ollama pull llama3.2</code></pre>
+<p>This downloads a 2 GB model: do it at home, before the class.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">2</span> Get the day 5 files</h2>
+<p>Unzip <code>day-05-ai-crawlers.zip</code> <b>inside</b> your <code>ESILV_LAB</code> folder. You get
+<code>ESILV_LAB/day-05-ai-crawlers/lab5/</code> with 5 notebooks (the 5th one: exercises for the class).</p>
+</div>
+
+<div class="step">
+<h2><span class="num">3</span> Get your free API keys</h2>
+<table>
+  <tr><th>Service</th><th>Where</th><th>The key starts with</th></tr>
+  <tr><td>Firecrawl</td><td><a href="https://www.firecrawl.dev/app/api-keys">firecrawl.dev/app/api-keys</a></td><td><code>fc-</code></td></tr>
+  <tr><td>Jina Reader</td><td><a href="https://jina.ai/api-dashboard/">jina.ai/api-dashboard</a></td><td><code>jina_</code></td></tr>
+  <tr><td>Groq (the same key as in lab 4)</td><td><a href="https://console.groq.com/keys">console.groq.com/keys</a></td><td><code>gsk_</code></td></tr></table>
+<p>Each notebook explains, at the top, how to get its key. All have a free plan.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">4</span> Put your keys in the .env file</h2>
+<p>In your <code>ESILV_LAB</code> folder, open the file <code>.env</code> (if you do not have it: copy
+<code>.env.example</code> and rename the copy <code>.env</code>). Add these lines, with <b>your</b> keys:</p>
+<pre><code>FIRECRAWL_API_KEY=fc-...
+JINA_API_KEY=jina_...
+GROQ_API_KEY=gsk_...</code></pre>
+<p>Save, then restart the notebook (<b>Restart</b> in the notebook toolbar).</p>
+<p class="note">Never put a key directly in a notebook, and never share your <code>.env</code> file: a key is like a
+password.</p>
+</div>
+
+<div class="step">
+<h2><span class="num">5</span> Check</h2>
+<p>Open <code>day-05-ai-crawlers/lab5/1_Firecrawl.ipynb</code> and run the first cell. It prints <code>key found</code>.</p>
+<div class="good">No key yet? You can still start: notebooks 1 and 2 work without a key. Notebooks 3 to 5 need the Groq key (you may already have it from lab 4) or Ollama.</div>
+</div>
+
+</main>
+</body>
+</html>
